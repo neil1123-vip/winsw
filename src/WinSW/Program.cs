@@ -124,7 +124,7 @@ namespace WinSW
                 }
             }
 
-            root.SetAction(Run, serviceConfig);
+            root.SetHandler(Run, serviceConfig);
 
             var config = new Argument<string?>("path-to-config")
             {
@@ -154,7 +154,7 @@ namespace WinSW
                     username,
                     password,
                 };
-                install.SetAction(Install, config, noElevate, username, password);
+                install.SetHandler(Install, config, noElevate, username, password);
 
                 root.Add(install);
             }
@@ -165,7 +165,7 @@ namespace WinSW
                     config,
                     noElevate,
                 };
-                uninstall.SetAction(Uninstall, config, noElevate);
+                uninstall.SetHandler(Uninstall, config, noElevate);
 
                 root.Add(uninstall);
             }
@@ -182,7 +182,7 @@ namespace WinSW
                     noElevate,
                     noWait,
                 };
-                start.SetAction(Start, config, noElevate, noWait);
+                start.SetHandler(Start, config, noElevate, noWait);
 
                 root.Add(start);
             }
@@ -204,7 +204,7 @@ namespace WinSW
                     noWait,
                     force,
                 };
-                stop.SetAction(Stop, config, noElevate, noWait, force);
+                stop.SetHandler(Stop, config, noElevate, noWait, force);
 
                 root.Add(stop);
             }
@@ -221,7 +221,7 @@ namespace WinSW
                     noElevate,
                     force,
                 };
-                restart.SetAction(Restart, config, noElevate, force);
+                restart.SetHandler(Restart, config, noElevate, force);
 
                 root.Add(restart);
             }
@@ -231,7 +231,7 @@ namespace WinSW
                 {
                     config,
                 };
-                restartSelf.SetAction(RestartSelf, config);
+                restartSelf.SetHandler(RestartSelf, config);
 
                 root.Add(restartSelf);
             }
@@ -241,7 +241,7 @@ namespace WinSW
                 {
                     config,
                 };
-                status.SetAction(Status, config);
+                status.SetHandler(Status, config);
 
                 root.Add(status);
             }
@@ -252,7 +252,7 @@ namespace WinSW
                     config,
                     noElevate,
                 };
-                refresh.SetAction(Refresh, config, noElevate);
+                refresh.SetHandler(Refresh, config, noElevate);
 
                 root.Add(refresh);
             }
@@ -289,7 +289,7 @@ namespace WinSW
                     output,
                     manufacturer,
                 };
-                customize.SetAction(Customize, output, manufacturer);
+                customize.SetHandler(Customize, output, manufacturer);
 
                 root.Add(customize);
             }
@@ -307,7 +307,7 @@ namespace WinSW
                         config,
                         all,
                     };
-                    ps.SetAction(DevPs, config, all);
+                    ps.SetHandler(DevPs, config, all);
 
                     dev.Add(ps);
                 }
@@ -318,14 +318,14 @@ namespace WinSW
                         config,
                         noElevate,
                     };
-                    kill.SetAction(DevKill, config, noElevate);
+                    kill.SetHandler(DevKill, config, noElevate);
 
                     dev.Add(kill);
                 }
 
                 {
                     var list = new Command("list", "Lists services managed by the current executable.");
-                    list.SetAction(DevList);
+                    list.SetHandler(DevList);
 
                     dev.Add(list);
                 }

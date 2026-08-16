@@ -19,32 +19,34 @@ namespace WinSW.Logging
 
         protected override void Append(LoggingEvent loggingEvent)
         {
+            string message = loggingEvent.RenderedMessage ?? string.Empty;
+            EventLogEntryType entryType = ToEventLogEntryType(loggingEvent.Level);
             var eventLog = this.provider.Locate();
 
             if (eventLog is not null)
             {
-                eventLog.WriteEntry(loggingEvent.RenderedMessage, ToEventLogEntryType(loggingEvent.Level));
+                eventLog.WriteEntry(message, entryType);
                 return;
             }
 
             try
             {
                 using var backupLog = new EventLog("Application", ".", "Windows Service Wrapper");
-                backupLog.WriteEntry(loggingEvent.RenderedMessage, ToEventLogEntryType(loggingEvent.Level));
+                backupLog.WriteEntry(message, entryType);
             }
             catch
             {
             }
         }
 
-        private static EventLogEntryType ToEventLogEntryType(Level level)
+        private static EventLogEntryType ToEventLogEntryType(Level? level)
         {
-            if (level.Value >= Level.Error.Value)
+            if (level is not null && level.Value >= Level.Error.Value)
             {
                 return EventLogEntryType.Error;
             }
 
-            if (level.Value >= Level.Warn.Value)
+            if (level is not null && level.Value >= Level.Warn.Value)
             {
                 return EventLogEntryType.Warning;
             }

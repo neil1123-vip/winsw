@@ -7,27 +7,27 @@ namespace WinSW
 {
     internal static class CommandExtensions
     {
-        internal static void SetAction(this Command command, Action handle)
+        internal static void SetHandler(this Command command, Action handle)
         {
             command.SetAction(_ => handle());
         }
 
-        internal static void SetAction<T>(this Command command, Action<T> handle, Symbol symbol)
+        internal static void SetHandler<T>(this Command command, Action<T> handle, Symbol symbol)
         {
             command.SetAction(result => handle(GetValue<T>(result, symbol)));
         }
 
-        internal static void SetAction<T>(this Command command, Func<T, int> handle, Symbol symbol)
+        internal static void SetHandler<T>(this Command command, Func<T, int> handle, Symbol symbol)
         {
             command.SetAction(result => handle(GetValue<T>(result, symbol)));
         }
 
-        internal static void SetAction<T1, T2>(this Command command, Action<T1, T2> handle, Symbol symbol1, Symbol symbol2)
+        internal static void SetHandler<T1, T2>(this Command command, Action<T1, T2> handle, Symbol symbol1, Symbol symbol2)
         {
             command.SetAction(result => handle(GetValue<T1>(result, symbol1), GetValue<T2>(result, symbol2)));
         }
 
-        internal static void SetAction<T1, T2, T3, T4>(this Command command, Action<T1, T2, T3, T4> handle, Symbol symbol1, Symbol symbol2, Symbol symbol3, Symbol symbol4)
+        internal static void SetHandler<T1, T2, T3, T4>(this Command command, Action<T1, T2, T3, T4> handle, Symbol symbol1, Symbol symbol2, Symbol symbol3, Symbol symbol4)
         {
             command.SetAction(result => handle(
                 GetValue<T1>(result, symbol1),
@@ -36,7 +36,7 @@ namespace WinSW
                 GetValue<T4>(result, symbol4)));
         }
 
-        internal static void SetAction<T1, T2, T3>(this Command command, Action<T1, T2, T3, CancellationToken> handle, Symbol symbol1, Symbol symbol2, Symbol symbol3)
+        internal static void SetHandler<T1, T2, T3>(this Command command, Action<T1, T2, T3, CancellationToken> handle, Symbol symbol1, Symbol symbol2, Symbol symbol3)
         {
             command.SetAction((result, cancellationToken) =>
             {
@@ -45,7 +45,7 @@ namespace WinSW
             });
         }
 
-        internal static void SetAction<T1, T2, T3, T4>(this Command command, Action<T1, T2, T3, T4, CancellationToken> handle, Symbol symbol1, Symbol symbol2, Symbol symbol3, Symbol symbol4)
+        internal static void SetHandler<T1, T2, T3, T4>(this Command command, Action<T1, T2, T3, T4, CancellationToken> handle, Symbol symbol1, Symbol symbol2, Symbol symbol3, Symbol symbol4)
         {
             command.SetAction((result, cancellationToken) =>
             {
