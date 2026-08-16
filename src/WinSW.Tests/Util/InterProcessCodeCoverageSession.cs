@@ -6,7 +6,6 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Microsoft.Diagnostics.Runtime;
 using Microsoft.Diagnostics.Runtime.Utilities.DbgEng;
-using Windows.Win32;
 using WinSW.Native;
 using Xunit;
 
@@ -25,6 +24,10 @@ namespace WinSW.Tests.Util
         private List<Exception> exceptions;
         private bool exited;
 
+        [DefaultDllImportSearchPaths(DllImportSearchPath.LegacyBehavior)]
+        [DllImport("dbgeng.dll")]
+        private static extern int DebugCreate(in Guid interfaceId, out nint debugClient);
+
         internal InterProcessCodeCoverageSession(string serviceName)
         {
             var trackerType = this.trackerType = typeof(Program).Assembly.GetTypes().Single(type => type.Namespace == "Coverlet.Core.Instrumentation.Tracker");
@@ -38,16 +41,15 @@ namespace WinSW.Tests.Util
             Assert.True(processId >= 0);
 
             var guid = new Guid("27fe5639-8407-4f47-8364-ee118fb08ac8");
-            PInvoke.DebugCreate(guid, out object unknown).ThrowOnFailure();
-
-            nint pointer = Marshal.GetIUnknownForObject(unknown);
+            int hr = DebugCreate(in guid, out nint pointer);
+            AssertEx.Succeeded(hr);
             try
             {
                 var dbgEng = this.dbgEng = IDebugClient.Create(pointer);
                 var client = (IDebugClient)dbgEng;
                 this.control = (IDebugControl)dbgEng;
 
-                int hr = client.AttachProcess(processId, DEBUG_ATTACH.DEFAULT);
+                hr = client.AttachProcess(processId, DEBUG_ATTACH.DEFAULT);
                 AssertEx.Succeeded(hr);
 
                 hr = client.SetEventCallbacks(this);
