@@ -6,7 +6,7 @@
     <title>Windows Service Wrapper</title>
     <summary>WinSW is a binary, which can be used to wrap and manage custom executables as Windows services.</summary>
     <description>
-Windows Service Wrapper (WinSW) is a binary, which can be used to wrap and manage custom executables as Windows services. The project has a MIT License, hence it can be used just as a binary even in commercial systems. Currently the distributable includes binaries targeting .NET Frameworks 2.0 and 4.0.
+Windows Service Wrapper (WinSW) is a binary, which can be used to wrap and manage custom executables as Windows services. The project has a MIT License, hence it can be used just as a binary even in commercial systems. The distributable includes self-contained .NET 10 binaries for supported Windows architectures.
     
 WinSW provides a CL for installation and management of Windows services. It also offers many advanced options, which can be configured via additional XML file. Several examples: logging of spawned executables with log rotation, automated update of files from URL, runaway process termination, shared directory mapping on startup, etc.
     
@@ -21,11 +21,15 @@ More info about the wrapper is available in the projects GitHub repository.
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <tags>service wrapper</tags>
     <dependencies>
-      <!-- No explicit dependencies, everything is bundled via ILMerge -->
+      <!-- No explicit dependencies; the executables are self-contained. -->
     </dependencies>
   </metadata>
   <files>
-    <file src="artifacts\publish\WinSW-net461.exe" target="lib\net461\WinSW-net461.exe" />
-    <file src="samples\complete.xml" target="lib\net461\WinSW-net461.xml" />
+    <file src="artifacts\publish\WinSW-x64.exe" target="tools\win-x64\WinSW.exe" />
+    <file src="artifacts\publish\WinSW-x86.exe" target="tools\win-x86\WinSW.exe" />
+    <file src="artifacts\publish\WinSW-arm64.exe" target="tools\win-arm64\WinSW.exe" />
+    <file src="samples\complete.xml" target="tools\win-x64\WinSW.xml" />
+    <file src="samples\complete.xml" target="tools\win-x86\WinSW.xml" />
+    <file src="samples\complete.xml" target="tools\win-arm64\WinSW.xml" />
   </files>
 </package>

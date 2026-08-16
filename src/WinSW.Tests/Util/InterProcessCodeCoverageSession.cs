@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Microsoft.Diagnostics.Runtime;
-using Microsoft.Diagnostics.Runtime.Interop;
+using Microsoft.Diagnostics.Runtime.Utilities.DbgEng;
 using Windows.Win32;
 using WinSW.Native;
 using Xunit;
@@ -17,6 +17,7 @@ namespace WinSW.Tests.Util
         private readonly Type trackerType;
         private readonly FieldInfo hitsField;
 
+        private readonly IDisposable dbgEng;
         private readonly IDebugControl control;
         private readonly DataTarget target;
         private readonly Thread thread;
@@ -39,29 +40,36 @@ namespace WinSW.Tests.Util
             var guid = new Guid("27fe5639-8407-4f47-8364-ee118fb08ac8");
             PInvoke.DebugCreate(guid, out object unknown).ThrowOnFailure();
 
-            var client = (IDebugClient)unknown;
-            this.control = (IDebugControl)unknown;
+            nint pointer = Marshal.GetIUnknownForObject(unknown);
+            try
+            {
+                var dbgEng = this.dbgEng = IDebugClient.Create(pointer);
+                var client = (IDebugClient)dbgEng;
+                this.control = (IDebugControl)dbgEng;
 
-            int hr = client.AttachProcess(0, (uint)processId, DEBUG_ATTACH.DEFAULT);
-            AssertEx.Succeeded(hr);
+                int hr = client.AttachProcess(processId, DEBUG_ATTACH.DEFAULT);
+                AssertEx.Succeeded(hr);
 
-            hr = client.SetEventCallbacks(this);
-            AssertEx.Succeeded(hr);
+                hr = client.SetEventCallbacks(this);
+                AssertEx.Succeeded(hr);
 
-            var pointer = Marshal.GetIUnknownForObject(client);
-            Assert.Equal(3, Marshal.Release(pointer));
+                this.target = DataTarget.CreateFromDbgEng(pointer);
+            }
+            finally
+            {
+                _ = Marshal.Release(pointer);
+            }
 
-            target = DataTarget.CreateFromDbgEng(pointer);
-
-            var thread = this.thread = new Thread(() =>
+            this.thread = new Thread(() =>
             {
                 try
                 {
+                    using (this.dbgEng)
                     using (this.target)
                     {
                         do
                         {
-                            int hr = this.control.WaitForEvent(DEBUG_WAIT.DEFAULT, 0xffffffff);
+                            int hr = this.control.WaitForEvent(Timeout.InfiniteTimeSpan);
                             AssertEx.Succeeded(hr);
                         }
                         while (!this.exited);
@@ -72,8 +80,10 @@ namespace WinSW.Tests.Util
                     (this.exceptions ??= new List<Exception>()).Add(e);
                 }
             });
-            thread.Start();
+            this.thread.Start();
         }
+
+        public DEBUG_EVENT EventInterestMask => DEBUG_EVENT.EXIT_PROCESS;
 
         /// <exception cref="AggregateException" />
         internal void Wait()
@@ -86,38 +96,7 @@ namespace WinSW.Tests.Util
             }
         }
 
-        int IDebugEventCallbacks.GetInterestMask(out DEBUG_EVENT Mask)
-        {
-            Mask = DEBUG_EVENT.EXIT_PROCESS;
-            return 0;
-        }
-
-        int IDebugEventCallbacks.Breakpoint(IDebugBreakpoint Bp)
-        {
-            throw new NotImplementedException();
-        }
-
-        int IDebugEventCallbacks.Exception(in EXCEPTION_RECORD64 Exception, uint FirstChance)
-        {
-            throw new NotImplementedException();
-        }
-
-        int IDebugEventCallbacks.CreateThread(ulong Handle, ulong DataOffset, ulong StartOffset)
-        {
-            throw new NotImplementedException();
-        }
-
-        int IDebugEventCallbacks.ExitThread(uint ExitCode)
-        {
-            throw new NotImplementedException();
-        }
-
-        int IDebugEventCallbacks.CreateProcess(ulong ImageFileHandle, ulong Handle, ulong BaseOffset, uint ModuleSize, string ModuleName, string ImageName, uint CheckSum, uint TimeDateStamp, ulong InitialThreadHandle, ulong ThreadDataOffset, ulong StartOffset)
-        {
-            throw new NotImplementedException();
-        }
-
-        int IDebugEventCallbacks.ExitProcess(uint ExitCode)
+        DEBUG_STATUS IDebugEventCallbacks.OnExitProcess(int exitCode)
         {
             this.exited = true;
 
@@ -144,42 +123,7 @@ namespace WinSW.Tests.Util
                 (this.exceptions ??= new List<Exception>()).Add(e);
             }
 
-            return (int)DEBUG_STATUS.BREAK;
-        }
-
-        int IDebugEventCallbacks.LoadModule(ulong ImageFileHandle, ulong BaseOffset, uint ModuleSize, string ModuleName, string ImageName, uint CheckSum, uint TimeDateStamp)
-        {
-            throw new NotImplementedException();
-        }
-
-        int IDebugEventCallbacks.UnloadModule(string ImageBaseName, ulong BaseOffset)
-        {
-            throw new NotImplementedException();
-        }
-
-        int IDebugEventCallbacks.SystemError(uint Error, uint Level)
-        {
-            throw new NotImplementedException();
-        }
-
-        int IDebugEventCallbacks.SessionStatus(DEBUG_SESSION Status)
-        {
-            throw new NotImplementedException();
-        }
-
-        int IDebugEventCallbacks.ChangeDebuggeeState(DEBUG_CDS Flags, ulong Argument)
-        {
-            throw new NotImplementedException();
-        }
-
-        int IDebugEventCallbacks.ChangeEngineState(DEBUG_CES Flags, ulong Argument)
-        {
-            throw new NotImplementedException();
-        }
-
-        int IDebugEventCallbacks.ChangeSymbolState(DEBUG_CSS Flags, ulong Argument)
-        {
-            throw new NotImplementedException();
+            return DEBUG_STATUS.BREAK;
         }
     }
 }

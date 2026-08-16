@@ -1,41 +1,77 @@
-﻿using System;
+using System;
 using System.CommandLine;
-using System.CommandLine.Invocation;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace WinSW
 {
     internal static class CommandExtensions
     {
-        internal static void SetHandler<T>(this Command command, Action<T, InvocationContext> handle, Argument<T> symbol)
+        internal static void SetAction(this Command command, Action handle)
         {
-            command.SetHandler(context =>
+            command.SetAction(_ => handle());
+        }
+
+        internal static void SetAction<T>(this Command command, Action<T> handle, Symbol symbol)
+        {
+            command.SetAction(result => handle(GetValue<T>(result, symbol)));
+        }
+
+        internal static void SetAction<T>(this Command command, Func<T, int> handle, Symbol symbol)
+        {
+            command.SetAction(result => handle(GetValue<T>(result, symbol)));
+        }
+
+        internal static void SetAction<T1, T2>(this Command command, Action<T1, T2> handle, Symbol symbol1, Symbol symbol2)
+        {
+            command.SetAction(result => handle(GetValue<T1>(result, symbol1), GetValue<T2>(result, symbol2)));
+        }
+
+        internal static void SetAction<T1, T2, T3, T4>(this Command command, Action<T1, T2, T3, T4> handle, Symbol symbol1, Symbol symbol2, Symbol symbol3, Symbol symbol4)
+        {
+            command.SetAction(result => handle(
+                GetValue<T1>(result, symbol1),
+                GetValue<T2>(result, symbol2),
+                GetValue<T3>(result, symbol3),
+                GetValue<T4>(result, symbol4)));
+        }
+
+        internal static void SetAction<T1, T2, T3>(this Command command, Action<T1, T2, T3, CancellationToken> handle, Symbol symbol1, Symbol symbol2, Symbol symbol3)
+        {
+            command.SetAction((result, cancellationToken) =>
             {
-                var value = context.ParseResult.GetValueForArgument(symbol);
-                handle(value!, context);
+                handle(GetValue<T1>(result, symbol1), GetValue<T2>(result, symbol2), GetValue<T3>(result, symbol3), cancellationToken);
+                return Task.CompletedTask;
             });
         }
 
-        internal static void SetHandler<T1, T2, T3>(this Command command, Action<T1, T2, T3, InvocationContext> handle, Argument<T1> symbol1, Option<T2> symbol2, Option<T3> symbol3)
+        internal static void SetAction<T1, T2, T3, T4>(this Command command, Action<T1, T2, T3, T4, CancellationToken> handle, Symbol symbol1, Symbol symbol2, Symbol symbol3, Symbol symbol4)
         {
-            command.SetHandler(context =>
+            command.SetAction((result, cancellationToken) =>
             {
-                var value1 = context.ParseResult.GetValueForArgument(symbol1);
-                var value2 = context.ParseResult.GetValueForOption(symbol2);
-                var value3 = context.ParseResult.GetValueForOption(symbol3);
-                handle(value1!, value2!, value3!, context);
+                handle(
+                    GetValue<T1>(result, symbol1),
+                    GetValue<T2>(result, symbol2),
+                    GetValue<T3>(result, symbol3),
+                    GetValue<T4>(result, symbol4),
+                    cancellationToken);
+                return Task.CompletedTask;
             });
         }
 
-        internal static void SetHandler<T1, T2, T3, T4>(this Command command, Action<T1, T2, T3, T4, InvocationContext> handle, Argument<T1> symbol1, Option<T2> symbol2, Option<T3> symbol3, Option<T4> symbol4)
+        private static T GetValue<T>(ParseResult result, Symbol symbol)
         {
-            command.SetHandler(context =>
+            if (symbol is Argument<T> argument)
             {
-                var value1 = context.ParseResult.GetValueForArgument(symbol1);
-                var value2 = context.ParseResult.GetValueForOption(symbol2);
-                var value3 = context.ParseResult.GetValueForOption(symbol3);
-                var value4 = context.ParseResult.GetValueForOption(symbol4);
-                handle(value1!, value2!, value3!, value4!, context);
-            });
+                return result.GetValue(argument)!;
+            }
+
+            if (symbol is Option<T> option)
+            {
+                return result.GetValue(option)!;
+            }
+
+            throw new ArgumentException($"Unsupported command-line symbol type: {symbol.GetType()}.", nameof(symbol));
         }
     }
 }

@@ -13,9 +13,7 @@ In the current versions of WinSW the extension does not support inclusion of ext
 
 ### Adding external extensions
 
-The only way to create an external extension is to create a new extension DLL and 
-  then to merge this DLL into the executable using tools like `ILMerge`.
-See the example in `src/Core/ServiceWrapper/winsw.csproj`.
+External extension DLLs are not loaded dynamically. Extensions must be compiled into a custom WinSW build before publishing the self-contained executable.
 
 Generic extension creation guideline:
 

@@ -39,13 +39,13 @@ Error `1067` (“The process terminated unexpectedly”) usually means the wrapp
 - Check the Windows Event Log for errors reported by WinSW.
 - Run the executable manually under the same account and working directory as the service to reproduce the failure.
 
-## Not working on Windows 7
+## Not working on an older Windows version
 
-WinSW 3 can run on Windows 7 if you have .NET Framework 4.6.1 (or later) installed.
+WinSW 3 targets .NET 10 and only supports Windows versions listed in the .NET 10 support matrix. Windows 7 is not supported.
 
 See:
 - Supported platforms in `README.md`
-- [.NET Framework system requirements](https://docs.microsoft.com/dotnet/framework/get-started/system-requirements)
+- [.NET 10 system requirements](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md)
 
 ## See also
 
