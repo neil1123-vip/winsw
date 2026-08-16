@@ -1,5 +1,5 @@
-const core = require('@actions/core');
-const github = require('@actions/github');
+import * as core from '@actions/core';
+import * as github from '@actions/github';
 
 async function run() {
     try {
@@ -12,21 +12,21 @@ async function run() {
         const repoToken = core.getInput('repo-token');
         const octokit = github.getOctokit(repoToken);
 
-        const milestones = await octokit.issues.listMilestones({
+        const milestones = await octokit.rest.issues.listMilestones({
             owner: owner,
             repo: repo,
         });
 
         const oldMilestone = milestones.data.find(milestone => milestone.title === oldTitle);
 
-        const newMilestone = await octokit.issues.createMilestone({
+        const newMilestone = await octokit.rest.issues.createMilestone({
             owner: owner,
             repo: repo,
             title: newTitle,
             state: 'closed',
         });
 
-        const issuesToUpdate = await octokit.issues.listForRepo({
+        const issuesToUpdate = await octokit.rest.issues.listForRepo({
             owner: owner,
             repo: repo,
             milestone: oldMilestone.number,
@@ -34,7 +34,7 @@ async function run() {
         });
 
         for (const issue of issuesToUpdate.data) {
-            await octokit.issues.update({
+            await octokit.rest.issues.update({
                 owner: owner,
                 repo: repo,
                 issue_number: issue.number,
