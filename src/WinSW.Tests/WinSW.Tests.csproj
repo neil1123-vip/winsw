@@ -7,12 +7,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="coverlet.collector" Version="10.0.1">
+    <PackageReference Include="coverlet.collector" Version="10.1.1">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="4.0.732401" />
-    <PackageReference Include="Microsoft.Diagnostics.Runtime.Utilities" Version="4.0.732401" />
+    <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="4.2.751201" />
+    <PackageReference Include="Microsoft.Diagnostics.Runtime.Utilities" Version="4.2.751201" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <!-- 沿用 VSTest，以便 CI 继续通过 Coverlet 收集覆盖率。 -->
     <PackageReference Include="xunit.v3.mtp-off" Version="4.0.4" />

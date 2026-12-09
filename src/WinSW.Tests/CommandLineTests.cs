@@ -46,7 +46,7 @@ namespace WinSW.Tests
 
                         if (Environment.GetEnvironmentVariable("System.DefinitionId") != null)
                         {
-                            session = new InterProcessCodeCoverageSession(config.Name);
+                            session = InterProcessCodeCoverageSession.StartIfInstrumented(config.Name);
                         }
                     }
                     finally

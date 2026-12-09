@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -13,6 +14,8 @@ namespace WinSW.Tests.Util
 {
     internal sealed class InterProcessCodeCoverageSession : IDebugEventCallbacks
     {
+        private const int AttachProcessSlot = 12;
+
         private readonly Type trackerType;
         private readonly FieldInfo hitsField;
 
@@ -24,13 +27,22 @@ namespace WinSW.Tests.Util
         private List<Exception> exceptions;
         private bool exited;
 
+        [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+        private delegate int AttachProcessDelegate(nint client, ulong server, uint processId, DEBUG_ATTACH flags);
+
         [DefaultDllImportSearchPaths(DllImportSearchPath.LegacyBehavior)]
         [DllImport("dbgeng.dll")]
         private static extern int DebugCreate(in Guid interfaceId, out nint debugClient);
 
-        internal InterProcessCodeCoverageSession(string serviceName)
+        internal static InterProcessCodeCoverageSession StartIfInstrumented(string serviceName)
         {
-            var trackerType = this.trackerType = typeof(Program).Assembly.GetTypes().Single(type => type.Namespace == "Coverlet.Core.Instrumentation.Tracker");
+            var trackerType = typeof(Program).Assembly.GetTypes().SingleOrDefault(type => type.Namespace == "Coverlet.Core.Instrumentation.Tracker");
+            return trackerType is null ? null : new InterProcessCodeCoverageSession(serviceName, trackerType);
+        }
+
+        private InterProcessCodeCoverageSession(string serviceName, Type trackerType)
+        {
+            this.trackerType = trackerType;
             var hitsField = this.hitsField = trackerType.GetField("HitsArray", BindingFlags.Public | BindingFlags.Static);
             Assert.NotNull(hitsField);
 
@@ -49,7 +61,11 @@ namespace WinSW.Tests.Util
                 var client = (IDebugClient)dbgEng;
                 this.control = (IDebugControl)dbgEng;
 
-                hr = client.AttachProcess(processId, DEBUG_ATTACH.DEFAULT);
+                // ClrMD 的 AttachProcess 尚未实现，直接调用 Windows SDK 的 IDebugClient 接口。
+                nint vtable = Marshal.ReadIntPtr(pointer);
+                nint method = Marshal.ReadIntPtr(vtable, AttachProcessSlot * IntPtr.Size);
+                var attachProcess = Marshal.GetDelegateForFunctionPointer<AttachProcessDelegate>(method);
+                hr = attachProcess(pointer, 0, (uint)processId, DEBUG_ATTACH.DEFAULT);
                 AssertEx.Succeeded(hr);
 
                 hr = client.SetEventCallbacks(this);
@@ -71,7 +87,8 @@ namespace WinSW.Tests.Util
                     {
                         do
                         {
-                            int hr = this.control.WaitForEvent(Timeout.InfiniteTimeSpan);
+                            // ClrMD 将超时转成无符号毫秒数，DbgEng 用 uint.MaxValue 表示无限等待。
+                            int hr = this.control.WaitForEvent(TimeSpan.FromMilliseconds(uint.MaxValue));
                             AssertEx.Succeeded(hr);
                         }
                         while (!this.exited);
@@ -104,7 +121,13 @@ namespace WinSW.Tests.Util
 
             try
             {
-                using var runtime = this.target.ClrVersions.Single().CreateRuntime();
+                var clr = this.target.ClrVersions.Single();
+                string runtimeDirectory = RuntimeEnvironment.GetRuntimeDirectory();
+                string dacPath = Path.Combine(runtimeDirectory, "mscordaccore.dll");
+                // 服务与测试宿主使用同一套运行时时，直接使用该安装目录中的 DAC。
+                bool hasMatchingDac = string.Equals(clr.ModuleInfo.FileName, Path.Combine(runtimeDirectory, "coreclr.dll"), StringComparison.OrdinalIgnoreCase)
+                    && File.Exists(dacPath);
+                using var runtime = hasMatchingDac ? clr.CreateRuntime(dacPath) : clr.CreateRuntime();
 
                 ClrModule module = runtime.EnumerateModules().First(module => module.Name == typeof(Program).Assembly.Location);
 
