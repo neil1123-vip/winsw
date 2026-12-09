@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Runtime.CompilerServices;
 using Xunit;
 
 namespace WinSW.Tests
@@ -6,7 +7,10 @@ namespace WinSW.Tests
     [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
     public sealed class ElevatedFactAttribute : FactAttribute
     {
-        public ElevatedFactAttribute()
+        public ElevatedFactAttribute(
+            [CallerFilePath] string sourceFilePath = null,
+            [CallerLineNumber] int sourceLineNumber = -1)
+            : base(sourceFilePath, sourceLineNumber)
         {
             if (!Program.IsProcessElevated())
             {

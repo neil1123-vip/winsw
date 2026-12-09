@@ -4,10 +4,10 @@ using System.IO;
 using System.ServiceProcess;
 using WinSW.Tests.Util;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace WinSW.Tests
 {
+    [Collection<ProcessEnvironmentCollection>]
     public class ServiceConfigTests
     {
         private const string ExpectedWorkingDirectory = @"Z:\Path\SubPath";

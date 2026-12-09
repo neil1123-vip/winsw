@@ -9,6 +9,7 @@ namespace WinSW.Tests.Configuration
     /// Tests example configuration files.
     /// The test uses a relative path to example files, which is based on the current project structure.
     /// </summary>
+    [Collection<ProcessEnvironmentCollection>]
     public class ExamplesTest
     {
         [Fact]

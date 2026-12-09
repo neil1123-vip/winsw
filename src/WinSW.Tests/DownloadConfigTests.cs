@@ -1,10 +1,10 @@
 ﻿using System.IO;
 using WinSW.Tests.Util;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace WinSW.Tests
 {
+    [Collection<ProcessEnvironmentCollection>]
     public class DownloadConfigTests
     {
         private const string From = "https://www.nosuchhostexists.foo.myorg/foo.xml";

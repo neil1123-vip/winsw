@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Text;
-using Xunit.Abstractions;
+using Xunit;
 
 namespace WinSW.Tests.Util
 {
