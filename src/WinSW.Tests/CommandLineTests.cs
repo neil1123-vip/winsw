@@ -141,6 +141,55 @@ namespace WinSW.Tests
             }
         }
 
+        [Fact]
+        public void CustomizePreservesAppendedDataAcrossRepeatedUpdates()
+        {
+            string directory = FilesystemTestHelper.CreateTmpDirectory();
+            string inputPath = Path.Combine(directory, "input.exe");
+            string firstOutputPath = Path.Combine(directory, "first.exe");
+            string secondOutputPath = Path.Combine(directory, "second.exe");
+            byte[] payload = "single-file payload"u8.ToArray();
+
+            try
+            {
+                File.Copy(Layout.WinSWExe, inputPath);
+                // 模拟单文件发布时追加在 PE 节之后的数据，避免在测试中重新发布。
+                using (var file = File.Open(inputPath, FileMode.Append))
+                {
+                    file.Write(payload);
+                }
+
+                new FileInfo(inputPath).IsReadOnly = true;
+                foreach (var (source, output, companyName) in new[]
+                {
+                    (inputPath, firstOutputPath, "示例公司 WinSW 1"),
+                    (firstOutputPath, secondOutputPath, "CLOUDBEES, INC."),
+                })
+                {
+                    Program.TestExecutablePath = source;
+                    _ = Helper.Test(new[] { "customize", "-o", output, "--manufacturer", companyName });
+
+                    Assert.Equal(companyName, FileVersionInfo.GetVersionInfo(output).CompanyName);
+                    byte[] customized = File.ReadAllBytes(output);
+                    Assert.Equal(new FileInfo(source).Length, customized.LongLength);
+                    Assert.Equal(payload, customized[^payload.Length..]);
+                    Assert.True(new FileInfo(output).IsReadOnly);
+                }
+
+                Assert.True(new FileInfo(inputPath).IsReadOnly);
+            }
+            finally
+            {
+                Program.TestExecutablePath = null;
+                foreach (var file in new DirectoryInfo(directory).EnumerateFiles())
+                {
+                    file.IsReadOnly = false;
+                }
+
+                Directory.Delete(directory, true);
+            }
+        }
+
         private sealed class MissingExecutableConfig : XmlServiceConfig
         {
             public MissingExecutableConfig(XmlDocument document)

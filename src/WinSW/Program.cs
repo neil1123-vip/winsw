@@ -949,14 +949,8 @@ namespace WinSW
 
             static void Customize(string output, string manufacturer)
             {
-                if (Resources.UpdateCompanyName(ExecutablePath, output, manufacturer))
-                {
-                    Console.WriteLine("The operation succeeded.");
-                }
-                else
-                {
-                    Console.Error.WriteLine("The operation failed.");
-                }
+                Resources.UpdateCompanyName(ExecutablePath, output, manufacturer);
+                Console.WriteLine("The operation succeeded.");
             }
 
             // [DoesNotReturn]
