@@ -219,6 +219,16 @@ This optional element can be specified multiple times if necessary to specify en
 <env name="HOME" value="c:\abc" />
 ```
 
+### envFile
+
+The optional `<envFile>` element loads environment variables from a file. The path supports environment variable expansion, and relative paths are resolved from the directory containing the XML configuration file.
+
+```xml
+<envFile>%BASE%/env.txt</envFile>
+```
+
+Write one `key=value` entry per line. WinSW ignores empty lines and lines starting with `#`, and trims leading and trailing whitespace from keys and values. The `<env>` elements can reference variables loaded from the file and override values with the same name.
+
 ### hidewindow
 
 **Optional**

@@ -61,7 +61,8 @@ namespace WinSW
             }
             catch (XmlException e)
             {
-                throw new InvalidDataException(e.Message, e);
+                string message = e.Message.Replace("\r", "\\r").Replace("\n", "\\n").Replace("\t", "\\t");
+                throw new InvalidDataException(message, e);
             }
 
             this.root = this.dom.SelectSingleNode(Names.Service) ?? throw new InvalidDataException("<" + Names.Service + "> is missing in configuration XML");
@@ -78,7 +79,7 @@ namespace WinSW
             // Also inject system environment variables
             Environment.SetEnvironmentVariable(WinSWSystem.EnvVarNameServiceId, this.Name);
 
-            this.environmentVariables = this.LoadEnvironmentVariables();
+            this.environmentVariables = this.LoadEnvironmentVariables(baseDir);
         }
 
         /// <summary>
@@ -608,8 +609,10 @@ namespace WinSW
             }
         }
 
-        private Dictionary<string, string> LoadEnvironmentVariables()
+        private Dictionary<string, string> LoadEnvironmentVariables(string? baseDirectory = null)
         {
+            this.LoadEnvironmentVariablesFromFile(baseDirectory);
+
             var nodeList = this.root.SelectNodes("env")!;
             var environment = new Dictionary<string, string>(nodeList.Count);
             for (int i = 0; i < nodeList.Count; i++)
@@ -623,6 +626,50 @@ namespace WinSW
             }
 
             return environment;
+        }
+
+        private void LoadEnvironmentVariablesFromFile(string? baseDirectory)
+        {
+            string? envFile = this.SingleElementOrNull("envFile");
+            if (envFile is null)
+            {
+                return;
+            }
+
+            string path = Path.GetFullPath(envFile, baseDirectory ?? Directory.GetCurrentDirectory());
+            string[] lines;
+            try
+            {
+                lines = File.ReadAllLines(path);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                throw new InvalidDataException($"Unable to read environment file '{path}'.", e);
+            }
+
+            // 先验证整份文件，避免格式错误时只加载了部分变量。
+            var variables = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i];
+                if (line.Length == 0 || line.StartsWith('#'))
+                {
+                    continue;
+                }
+
+                string[] entry = line.Split('=', 2, StringSplitOptions.TrimEntries);
+                if (entry.Length != 2 || entry[0].Length == 0 || line.Contains('\0'))
+                {
+                    throw new InvalidDataException($"Invalid entry in environment file '{path}' at line {i + 1}. Expected key=value.");
+                }
+
+                variables[entry[0]] = entry[1];
+            }
+
+            foreach (var entry in variables)
+            {
+                Environment.SetEnvironmentVariable(entry.Key, entry.Value);
+            }
         }
 
         private ProcessCommand GetProcessCommand(string name)

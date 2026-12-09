@@ -683,7 +683,8 @@ namespace WinSW
             {
                 var config = LoadConfigAndInitLoggers(pathToConfig, true);
 
-                if (!elevated)
+                // 服务进程无法显示 UAC 提示，此时由服务控制管理器检查权限。
+                if (!elevated && Environment.UserInteractive)
                 {
                     Elevate(noElevate);
                     return;
@@ -759,11 +760,6 @@ namespace WinSW
             void RestartSelf(string? pathToConfig)
             {
                 var config = LoadConfigAndInitLoggers(pathToConfig, true);
-
-                if (!elevated)
-                {
-                    Throw.Command.Win32Exception(Errors.ERROR_ACCESS_DENIED);
-                }
 
                 AutoRefresh(config);
 

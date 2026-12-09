@@ -44,6 +44,90 @@ $@"<service>
         }
 
         [Fact]
+        public void InvalidXmlEscapesNonPrintableCharactersInErrorMessage()
+        {
+            string directory = FilesystemTestHelper.CreateTmpDirectory();
+            string path = Path.Combine(directory, "config.xml");
+
+            try
+            {
+                File.WriteAllText(path, "<\tservice></service>");
+
+                var exception = Assert.Throws<InvalidDataException>(() => new XmlServiceConfig(path));
+
+                Assert.Contains("\\t", exception.Message);
+                Assert.DoesNotContain("\t", exception.Message);
+            }
+            finally
+            {
+                Directory.Delete(directory, true);
+            }
+        }
+
+        [Fact]
+        public void EnvironmentFileIsLoadedBeforeXmlVariables()
+        {
+            const string fileVariable = "WINSW_TEST_ENV_FILE";
+            const string xmlVariable = "WINSW_TEST_ENV_XML";
+            string[] names = { "BASE", "SERVICE_ID", WinSWSystem.EnvVarNameExecutablePath, WinSWSystem.EnvVarNameServiceId, fileVariable, xmlVariable };
+            var originalValues = Array.ConvertAll(names, Environment.GetEnvironmentVariable);
+            string directory = FilesystemTestHelper.CreateTmpDirectory();
+            string path = Path.Combine(directory, "config.xml");
+
+            try
+            {
+                File.WriteAllText(Path.Combine(directory, "env.txt"), $"# comment\n\n {fileVariable} = from=file \n{xmlVariable}=overridden");
+                File.WriteAllText(path, $@"<service>
+  <id>test</id>
+  <envFile>env.txt</envFile>
+  <env name=""{xmlVariable}"" value=""%{fileVariable}%-from-xml"" />
+</service>");
+
+                var config = new XmlServiceConfig(path);
+
+                Assert.Equal("from=file", Environment.GetEnvironmentVariable(fileVariable));
+                Assert.Equal("from=file-from-xml", config.EnvironmentVariables[xmlVariable]);
+                Assert.Equal("from=file-from-xml", Environment.GetEnvironmentVariable(xmlVariable));
+            }
+            finally
+            {
+                for (int i = 0; i < names.Length; i++)
+                {
+                    Environment.SetEnvironmentVariable(names[i], originalValues[i]);
+                }
+
+                Directory.Delete(directory, true);
+            }
+        }
+
+        [Fact]
+        public void MalformedEnvironmentFileDoesNotApplyVariablesOrExposeContents()
+        {
+            const string variable = "WINSW_TEST_MALFORMED_ENV_FILE";
+            string originalValue = Environment.GetEnvironmentVariable(variable);
+            string directory = FilesystemTestHelper.CreateTmpDirectory();
+            string path = Path.Combine(directory, "env.txt");
+            string xml = $"<service><envFile>{System.Security.SecurityElement.Escape(path)}</envFile></service>";
+
+            try
+            {
+                File.WriteAllText(path, $"{variable}=first-value\n=private-value");
+
+                var exception = Assert.Throws<InvalidDataException>(() => XmlServiceConfig.FromXml(xml));
+
+                Assert.Contains(path, exception.Message);
+                Assert.Contains("line 2", exception.Message);
+                Assert.DoesNotContain("private-value", exception.ToString());
+                Assert.Equal(originalValue, Environment.GetEnvironmentVariable(variable));
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(variable, originalValue);
+                Directory.Delete(directory, true);
+            }
+        }
+
+        [Fact]
         public void DefaultStartMode()
         {
             Assert.Equal(ServiceStartMode.Automatic, this.extendedServiceConfig.StartMode);

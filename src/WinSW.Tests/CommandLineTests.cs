@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.ServiceProcess;
+using System.Xml;
 using WinSW.Tests.Util;
 using Xunit;
 using Helper = WinSW.Tests.Util.CommandLineTestHelper;
@@ -80,6 +81,18 @@ namespace WinSW.Tests
             Assert.Equal($"Unrecognized command or argument '{commandName}'.\r\n\r\n", result.Error);
         }
 
+        [Fact]
+        public void RestartSelfAttemptsToLaunchChildProcess()
+        {
+            var document = new XmlDocument();
+            document.LoadXml("<service><autoRefresh>false</autoRefresh></service>");
+            var config = new MissingExecutableConfig(document);
+
+            var result = Helper.ErrorTest(new[] { "restart!" }, config);
+
+            Assert.StartsWith("Failed to invoke restart.", Assert.IsType<CommandException>(result.Exception).Message);
+        }
+
         /// <summary>
         /// https://github.com/kohsuke/winsw/issues/206
         /// </summary>
@@ -116,6 +129,16 @@ namespace WinSW.Tests
                 Program.TestExecutablePath = null;
                 File.Delete(outputPath);
             }
+        }
+
+        private sealed class MissingExecutableConfig : XmlServiceConfig
+        {
+            public MissingExecutableConfig(XmlDocument document)
+                : base(document)
+            {
+            }
+
+            public override string ExecutablePath { get; } = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.exe");
         }
     }
 }
