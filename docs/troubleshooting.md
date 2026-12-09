@@ -41,11 +41,11 @@ Error `1067` (“The process terminated unexpectedly”) usually means the wrapp
 
 ## Not working on an older Windows version
 
-WinSW 3 targets .NET 10 and only supports Windows versions listed in the .NET 10 support matrix. Windows 7 is not supported.
+WinSW 3 targets .NET 11 and only supports Windows versions listed in the .NET 11 support matrix. Windows 7 is not supported.
 
 See:
 - Supported platforms in `README.md`
-- [.NET 10 system requirements](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md)
+- [.NET 11 system requirements](https://github.com/dotnet/core/blob/main/release-notes/11.0/supported-os.md)
 
 ## See also
 

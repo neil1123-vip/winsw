@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.ServiceProcess;
 using System.Xml;
@@ -75,10 +76,19 @@ namespace WinSW.Tests
         public void FailOnUnknownCommand()
         {
             const string commandName = "unknown";
+            var previousCulture = CultureInfo.CurrentUICulture;
 
-            var result = Helper.ErrorTest(new[] { commandName });
+            try
+            {
+                CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+                var result = Helper.ErrorTest(new[] { commandName });
 
-            Assert.Equal($"Unrecognized command or argument '{commandName}'.\r\n\r\n", result.Error);
+                Assert.Equal($"Unrecognized command or argument '{commandName}'.\r\n\r\n", result.Error);
+            }
+            finally
+            {
+                CultureInfo.CurrentUICulture = previousCulture;
+            }
         }
 
         [Fact]

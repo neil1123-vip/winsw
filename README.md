@@ -22,11 +22,11 @@ See the [project manifest](MANIFEST.md).
 
 ## Supported platforms
 
-WinSW 3 provides self-contained native executables based on .NET 10.
+WinSW 3 provides self-contained native executables based on .NET 11.
 
 More executables can be added upon request.
 
-[.NET 10 system requirements](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md)\
+[.NET 11 system requirements](https://github.com/dotnet/core/blob/main/release-notes/11.0/supported-os.md)\
 Supported Windows versions are listed in the linked support matrix.
 
 ## Download

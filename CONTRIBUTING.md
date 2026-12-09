@@ -2,9 +2,9 @@
 
 ## Prerequisites
 
-[.NET SDK (10.0 or later)](https://dotnet.microsoft.com/download) and your favorite code editor.
+[.NET SDK](https://dotnet.microsoft.com/download) version `11.0.101` or a later stable patch in the `11.0.1xx` feature band, as specified by [`global.json`](global.json), and your favorite code editor.
 
-- [Visual Studio 2026 or later](https://visualstudio.microsoft.com/downloads/) with the **.NET desktop development** workload
+- [Visual Studio 2026 version 18.12 or later](https://visualstudio.microsoft.com/downloads/) with the **.NET desktop development** workload
 - [Visual Studio Code](https://code.visualstudio.com/Download) with the [C# for Visual Studio Code](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp) extension
 
 ## Develop in Visual Studio
