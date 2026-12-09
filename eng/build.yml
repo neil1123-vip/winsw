@@ -47,17 +47,8 @@ steps:
     command: test
     projects: src\WinSW.Tests\WinSW.Tests.csproj
     arguments: -c $(BuildConfiguration) --collect "XPlat Code Coverage" --no-build
-- task: NuGetToolInstaller@1
-  displayName: Install NuGet
-  inputs:
-    versionSpec: 6.x
-- task: NuGetCommand@2
+- script: dotnet pack WinSW.nuspec --version $(BuildVersion) --output "$(Build.ArtifactStagingDirectory)"
   displayName: Pack
-  inputs:
-    command: pack
-    packagesToPack: WinSW.nuspec
-    versioningScheme: byEnvVar
-    versionEnvVar: BuildVersion
 
 - publish: artifacts\publish\WinSW-x64.exe
   artifact: WinSW-x64.exe_$(BuildConfiguration)
