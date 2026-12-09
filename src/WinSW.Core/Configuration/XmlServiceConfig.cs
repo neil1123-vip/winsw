@@ -18,7 +18,9 @@ namespace WinSW
     /// </summary>
     public class XmlServiceConfig : ServiceConfig
     {
+#pragma warning disable SA1304 // 保留派生类可访问的字段名。
         protected readonly XmlDocument dom = new();
+#pragma warning restore SA1304
 
         private readonly XmlNode root;
         private readonly Dictionary<string, string> environmentVariables;
@@ -675,13 +677,15 @@ namespace WinSW
         private ProcessCommand GetProcessCommand(string name)
         {
             var node = this.root.SelectSingleNode(name);
-            return node is null ? default : new ProcessCommand
-            {
-                Executable = GetInnerText(Names.Executable),
-                Arguments = GetInnerText(Names.Arguments),
-                StdoutPath = GetInnerText(Names.StdoutPath),
-                StderrPath = GetInnerText(Names.StderrPath),
-            };
+            return node is null
+                ? default
+                : new ProcessCommand
+                {
+                    Executable = GetInnerText(Names.Executable),
+                    Arguments = GetInnerText(Names.Arguments),
+                    StdoutPath = GetInnerText(Names.StdoutPath),
+                    StderrPath = GetInnerText(Names.StderrPath),
+                };
 
             string? GetInnerText(string name)
             {

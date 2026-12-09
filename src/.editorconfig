@@ -68,3 +68,7 @@ dotnet_diagnostic.SA1642.severity = none
 
 # SA1649: File name should match first type name
 dotnet_diagnostic.SA1649.severity = none
+
+[WinSW.Core/{Native/*.cs,Util/ProcessExtensions.cs}]
+# 保留原生互操作代码中的 IntPtr 和 UIntPtr 类型名。
+dotnet_diagnostic.SA1121.severity = none
