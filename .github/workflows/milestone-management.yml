@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
+      - name: Install milestone action dependencies
+        working-directory: .github/actions/milestone-management
+        run: npm ci --ignore-scripts
       - uses: ./.github/actions/milestone-management
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
