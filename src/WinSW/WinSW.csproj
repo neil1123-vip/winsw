@@ -22,8 +22,10 @@
 
   <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
     <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile Condition="'$(SelfContained)' != 'false' and '$(PublishSelfContained)' != 'false'">true</EnableCompressionInSingleFile>
     <TrimMode>partial</TrimMode>
-    <PublishTrimmed>true</PublishTrimmed>
+    <!-- XML 类名加载和日志依赖需要保留运行时反射使用的代码。 -->
+    <PublishTrimmed>false</PublishTrimmed>
   </PropertyGroup>
 
   <ItemGroup>
