@@ -25,6 +25,14 @@ dotnet build src\WinSW.sln
 dotnet test src\WinSW.sln
 ```
 
+### Publish a self-contained executable
+
+```console
+dotnet publish src\WinSW\WinSW.csproj -c Release -r win-x64 --self-contained true
+```
+
+For self-contained Release builds, WinSW removes ReadyToRun code from copies of the bundled .NET framework assemblies. This reduces the executable size and increases cold startup time. Add `-p:StripFrameworkReadyToRun=false` to use the original runtime assemblies with Microsoft's signatures and matching debug symbols.
+
 ## See also
 
 [How to: Debug Windows Service Applications](https://learn.microsoft.com/dotnet/framework/windows-services/how-to-debug-windows-service-applications)

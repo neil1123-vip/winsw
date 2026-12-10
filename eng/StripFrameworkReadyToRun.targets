@@ -1,0 +1,78 @@
+<Project>
+  <UsingTask TaskName="StripReadyToRun" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <BundleFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <OutputDirectory ParameterType="System.String" Required="true" />
+      <UpdatedBundleFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Reference Include="$(PkgMono_Cecil)\lib\netstandard2.0\Mono.Cecil.dll" />
+      <!-- 内联任务使用 .NET Standard 引用集，复用 SDK 随附的兼容版本。 -->
+      <Reference Include="$(MicrosoftNETBuildTasksDirectoryRoot)net472\System.Reflection.Metadata.dll" />
+      <Using Namespace="System.Reflection.PortableExecutable" />
+      <Using Namespace="Mono.Cecil" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        // READYTORUN_HEADER 定义见 dotnet/runtime 的 src/coreclr/inc/readytorun.h。
+        const uint readyToRunSignature = 0x00525452;
+        const uint platformNeutralSource = 0x00000001;
+        const uint strippedILBodies = 0x00000200;
+        Directory.CreateDirectory(OutputDirectory);
+        var files = new List<ITaskItem>();
+        foreach (var file in BundleFiles)
+        {
+            string packageId = file.GetMetadata("NuGetPackageId");
+            if (!packageId.StartsWith("Microsoft.NETCore.App.Runtime.win-", StringComparison.OrdinalIgnoreCase)
+                || file.GetMetadata("AssetType") != "runtime"
+                || Path.GetExtension(file.ItemSpec) != ".dll")
+            {
+                files.Add(file);
+                continue;
+            }
+
+            using var pe = new PEReader(File.OpenRead(file.ItemSpec), PEStreamOptions.Default);
+            var nativeHeader = pe.PEHeaders.CorHeader.ManagedNativeHeaderDirectory;
+            if (nativeHeader.RelativeVirtualAddress == 0 && nativeHeader.Size == 0)
+            {
+                files.Add(file);
+                continue;
+            }
+
+            var header = pe.GetSectionData(nativeHeader.RelativeVirtualAddress).GetReader();
+            if (nativeHeader.Size < 16 || header.RemainingBytes < 16 || header.ReadUInt32() != readyToRunSignature)
+            {
+                Log.LogError("Unrecognized ReadyToRun header in '{0}'. To use the original runtime pack, publish with -p:StripFrameworkReadyToRun=false.", file.ItemSpec);
+                return false;
+            }
+
+            header.Offset = 8;
+            uint flags = header.ReadUInt32();
+            if ((flags & strippedILBodies) != 0 || (flags & platformNeutralSource) == 0)
+            {
+                Log.LogError("ReadyToRun assembly '{0}' does not contain complete platform-neutral IL. Publish with -p:StripFrameworkReadyToRun=false.", file.ItemSpec);
+                return false;
+            }
+
+            // 保留完整 IL 和程序集标识，让 JIT 负责生成机器码。
+            using var module = ModuleDefinition.ReadModule(file.ItemSpec);
+            string outputPath = Path.Combine(OutputDirectory, Path.GetFileName(file.ItemSpec));
+            module.Attributes = (module.Attributes | ModuleAttributes.ILOnly) & ~ModuleAttributes.StrongNameSigned;
+            module.Architecture = TargetArchitecture.I386;
+            module.Write(outputPath, new WriterParameters { DeterministicMvid = true, Timestamp = 0 });
+            files.Add(new TaskItem(file) { ItemSpec = outputPath });
+        }
+
+        UpdatedBundleFiles = files.ToArray();
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="StripFrameworkReadyToRunForBundle" AfterTargets="PrepareForBundle" Condition="'$(SelfContained)' == 'true' and '$(PublishSingleFile)' == 'true' and '$(PublishTrimmed)' != 'true' and '$(PublishReadyToRun)' != 'true' and '$(PublishAot)' != 'true'">
+    <StripReadyToRun BundleFiles="@(FilesToBundle)" OutputDirectory="$(IntermediateOutputPath)il-only">
+      <Output TaskParameter="UpdatedBundleFiles" ItemName="_UpdatedBundleFiles" />
+    </StripReadyToRun>
+    <ItemGroup>
+      <FilesToBundle Remove="@(FilesToBundle)" />
+      <FilesToBundle Include="@(_UpdatedBundleFiles)" />
+    </ItemGroup>
+  </Target>
+</Project>

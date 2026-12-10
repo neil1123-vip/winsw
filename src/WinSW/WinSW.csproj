@@ -28,7 +28,13 @@
     <PublishTrimmed>false</PublishTrimmed>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(StripFrameworkReadyToRun)' == '' and '$(Configuration)' == 'Release' and $(RuntimeIdentifier.StartsWith('win-')) and '$(SelfContained)' != 'false' and '$(PublishSelfContained)' != 'false' and '$(PublishTrimmed)' != 'true' and '$(PublishReadyToRun)' != 'true'">
+    <StripFrameworkReadyToRun>true</StripFrameworkReadyToRun>
+  </PropertyGroup>
+
   <ItemGroup>
+    <!-- 使用同一个还原结果进行常规构建和自包含发布。 -->
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" GeneratePathProperty="true" PrivateAssets="all" ExcludeAssets="all" />
     <PackageReference Include="System.CommandLine" Version="3.0.1" />
   </ItemGroup>
 
@@ -36,6 +42,8 @@
     <ProjectReference Include="..\WinSW.Core\WinSW.Core.csproj" />
     <ProjectReference Include="..\WinSW.Plugins\WinSW.Plugins.csproj" />
   </ItemGroup>
+
+  <Import Project="..\..\eng\StripFrameworkReadyToRun.targets" Condition="'$(StripFrameworkReadyToRun)' == 'true'" />
 
   <Target Name="PublishCoreExe" AfterTargets="Publish" Condition="'$(RuntimeIdentifier)' != ''">
     <MakeDir Directories="$(ArtifactsPublishDir)" />
