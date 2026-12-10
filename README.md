@@ -33,6 +33,8 @@ Supported Windows versions are listed in the linked support matrix.
 
 Latest release and pre-release WinSW binaries are available on [GitHub Releases](https://github.com/winsw/winsw/releases).
 
+Release binaries are compressed, self-contained single files. To reduce their size, the build removes ReadyToRun code from copies of the bundled .NET framework assemblies. This increases cold startup time, and the rewritten assemblies do not retain Microsoft's original signatures or matching debug symbols. See the [contributing guidelines](CONTRIBUTING.md#publish-a-self-contained-executable) for the option to keep the original runtime assemblies.
+
 Alternative sources:
 
 * CI builds are available on [Azure Pipelines](https://dev.azure.com/winsw/winsw/_build?definitionId=1).
